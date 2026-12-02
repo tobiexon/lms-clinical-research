@@ -7,6 +7,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import OpenAI from 'openai';
 import { PrismaService } from '../prisma/prisma.service';
+import { RagService } from '../rag/rag.service';
 import { AskTutorDto } from './tutor.dto';
 
 // ─── Naive HTML → plain text stripper ────────────────────────────────────────
@@ -51,6 +52,7 @@ export class TutorService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
+    private readonly ragService: RagService,
   ) {
     const apiKey = this.config.get<string>('OPENAI_API_KEY');
     if (apiKey) {
@@ -97,35 +99,64 @@ export class TutorService {
       );
     }
 
-    // 4. Build context from lesson content
-    const rawText = extractLessonText(lesson.content);
-    const context = rawText.slice(0, MAX_CONTEXT_CHARS);
+    // 4. Build context using RAG (Retrieval-Augmented Generation)
+    let context = '';
+    let ragUsed = false;
+
+    try {
+      // Try to retrieve relevant context using vector similarity search
+      const retrievedContexts = await this.ragService.retrieveContext(
+        dto.question,
+        course.id,
+        5, // retrieve top 5 most relevant chunks
+      );
+
+      if (retrievedContexts.length > 0) {
+        ragUsed = true;
+        // Build context from retrieved chunks
+        const contextParts = retrievedContexts.map(
+          (ctx, idx) => `[Chunk ${idx + 1} - ${ctx.lessonTitle}]\n${ctx.text}`,
+        );
+        context = contextParts.join('\n\n---\n\n').slice(0, MAX_CONTEXT_CHARS);
+        
+        console.log(`[TutorService] RAG retrieved ${retrievedContexts.length} relevant chunks for question: "${dto.question}"`);
+      }
+    } catch (error) {
+      console.warn('[TutorService] RAG retrieval failed, falling back to current lesson:', error);
+    }
+
+    // 5. Fallback: If RAG didn't return results, use current lesson content
+    if (!ragUsed || !context) {
+      const rawText = extractLessonText(lesson.content);
+      context = rawText.slice(0, MAX_CONTEXT_CHARS);
+      console.log('[TutorService] Using current lesson content (RAG not available)');
+    }
 
     const lessonTitle = lesson.title;
     const moduleTitle = lesson.module.title;
     const courseTitle = course.title;
 
-    // 5. Build the system prompt
+    // 6. Build the system prompt with RAG-enhanced context
     const systemPrompt = `You are an expert AI tutor for the course "${courseTitle}".
 You are currently helping a learner who is studying the lesson "${lessonTitle}" in module "${moduleTitle}".
 
 Your role:
-- Answer questions based on the lesson content provided below
+- Answer questions based on the relevant course content provided below${ragUsed ? ' (retrieved from multiple lessons using semantic search)' : ''}
 - Explain concepts clearly using plain language appropriate for the learner's level
-- Reference specific information from the lesson when answering
-- If the question is not covered by the lesson content, say so and provide a general accurate answer
+- Reference specific information from the content when answering
+- If the question is not covered by the content, say so and provide a general accurate answer
 - Keep answers concise but complete — typically 150–350 words
 - Use bullet points or numbered lists when explaining steps or multiple concepts
-- Do NOT invent facts or make up information not supported by the lesson or your training data
+- Do NOT invent facts or make up information not supported by the content or your training data
 
-LESSON CONTENT:
+${ragUsed ? 'RELEVANT COURSE CONTENT (from multiple lessons):' : 'CURRENT LESSON CONTENT:'}
 ---
 ${context || 'No structured lesson content available — answer from your general clinical research knowledge.'}
 ---
 
 Respond in plain, readable prose. Do not use markdown headers (## / ###) in your answer.`;
 
-    // 6. Call OpenAI
+    // 7. Call OpenAI with enhanced context
     try {
       const completion = await this.openai.chat.completions.create({
         model: 'gpt-3.5-turbo',

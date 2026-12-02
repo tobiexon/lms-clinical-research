@@ -147,7 +147,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: Reco
                       {/* Thumbnail */}
                       <div className="relative w-full h-48 bg-gradient-to-br from-[#0d2233] to-[#0e4a6e] overflow-hidden">
                         {course.thumbnailUrl ? (
-                          <Image src={course.thumbnailUrl} alt={course.title} fill className="object-cover opacity-80 group-hover:opacity-90 transition-opacity" />
+                          <Image src={course.thumbnailUrl.startsWith('http') ? course.thumbnailUrl : `${API}${course.thumbnailUrl}`} alt={course.title} fill className="object-cover opacity-80 group-hover:opacity-90 transition-opacity" />
                         ) : (
                           /* Decorative placeholder matching brand */
                           <div className="w-full h-full flex flex-col items-center justify-center p-6">

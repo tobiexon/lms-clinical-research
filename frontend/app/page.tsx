@@ -169,7 +169,7 @@ export default async function HomePage() {
                       <div className={`relative w-full h-44 bg-gradient-to-br ${gradient} overflow-hidden`}>
                         {course.thumbnailUrl ? (
                           <Image
-                            src={course.thumbnailUrl}
+                            src={course.thumbnailUrl.startsWith('http') ? course.thumbnailUrl : `${API}${course.thumbnailUrl}`}
                             alt={course.title}
                             fill
                             className="object-cover opacity-70"

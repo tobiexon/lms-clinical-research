@@ -119,6 +119,8 @@ export declare class ProgramsService {
                         pdfUrl: string | null;
                         downloadableResources: import("@prisma/client/runtime/library").JsonValue | null;
                         isPreview: boolean;
+                        isEmbedded: boolean;
+                        lastEmbeddedAt: Date | null;
                         moduleId: string;
                     }[];
                 } & {

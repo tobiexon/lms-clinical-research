@@ -11,12 +11,13 @@ const common_1 = require("@nestjs/common");
 const tutor_controller_1 = require("./tutor.controller");
 const tutor_service_1 = require("./tutor.service");
 const prisma_module_1 = require("../prisma/prisma.module");
+const rag_module_1 = require("../rag/rag.module");
 let TutorModule = class TutorModule {
 };
 exports.TutorModule = TutorModule;
 exports.TutorModule = TutorModule = __decorate([
     (0, common_1.Module)({
-        imports: [prisma_module_1.PrismaModule],
+        imports: [prisma_module_1.PrismaModule, rag_module_1.RagModule],
         controllers: [tutor_controller_1.TutorController],
         providers: [tutor_service_1.TutorService],
     })

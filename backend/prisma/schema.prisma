@@ -254,10 +254,14 @@ model Lesson {
   downloadableResources Json?      // [{label, url}]
   isPreview             Boolean    @default(false)
   order                 Int        @default(0)
+  // Vector embeddings support
+  isEmbedded            Boolean    @default(false) // tracks if lesson content has been embedded
+  lastEmbeddedAt        DateTime?  // when embeddings were last generated
   createdAt             DateTime   @default(now())
   updatedAt             DateTime   @updatedAt
 
   progress LessonProgress[]
+  embeddings LessonEmbedding[]
 
   @@map("lessons")
 }
@@ -563,4 +567,24 @@ model LegalDocument {
   updatedBy String?      // admin user id who last edited
 
   @@map("legal_documents")
+}
+
+// ─────────────────────────────────────────
+// RAG / VECTOR EMBEDDINGS
+// ─────────────────────────────────────────
+
+model LessonEmbedding {
+  id              String   @id @default(cuid())
+  lessonId        String
+  lesson          Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  chunkIndex      Int      // sequence number for this chunk within the lesson
+  chunkText       String   @db.Text // the actual text chunk (max ~500 tokens)
+  vectorId        String   @unique  // Pinecone vector ID (lessonId-chunkIndex)
+  tokenCount      Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([lessonId, chunkIndex])
+  @@index([lessonId])
+  @@map("lesson_embeddings")
 }

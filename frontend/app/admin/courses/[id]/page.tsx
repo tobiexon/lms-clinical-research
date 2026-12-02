@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import { adminApi } from '@/lib/api';
+import FileUpload from '@/components/admin/FileUpload';
 
 export default function EditCoursePage() {
   const router = useRouter();
@@ -22,6 +23,7 @@ export default function EditCoursePage() {
     learningObjectives: '', prerequisites: '', tags: '',
     isFeatured: false, isPublished: false,
     seoTitle: '', seoDescription: '', price: '', originalPrice: '',
+    thumbnailUrl: '', promoVideoUrl: '',
   });
 
   useEffect(() => {
@@ -52,6 +54,8 @@ export default function EditCoursePage() {
         seoDescription: c.seoDescription || '',
         price: c.price?.toString() || '',
         originalPrice: c.originalPrice?.toString() || '',
+        thumbnailUrl: c.thumbnailUrl || '',
+        promoVideoUrl: c.promoVideoUrl || '',
       });
     }).catch(() => setError('Failed to load course'))
       .finally(() => setLoading(false));
@@ -179,6 +183,35 @@ export default function EditCoursePage() {
             <label className="block text-sm font-medium text-gray-700 mb-1">Accreditation</label>
             <input value={form.accreditation} onChange={(e) => setForm((f) => ({ ...f, accreditation: e.target.value }))}
               className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+          </div>
+        </div>
+
+        {/* Media */}
+        <div className="bg-white border border-gray-200 rounded-xl p-6 space-y-4">
+          <h2 className="font-semibold text-gray-900">Media</h2>
+          
+          <div>
+            <FileUpload
+              accept="image/*"
+              type="image"
+              label="Course Thumbnail"
+              helperText="Recommended: 1200x675px (16:9 ratio), JPG or PNG, max 5MB"
+              currentUrl={form.thumbnailUrl}
+              onUpload={(url) => setForm((f) => ({ ...f, thumbnailUrl: url }))}
+              maxSize={5}
+            />
+          </div>
+
+          <div>
+            <FileUpload
+              accept="video/*"
+              type="video"
+              label="Promo Video (Optional)"
+              helperText="Course preview video for marketing. MP4 recommended, max 500MB"
+              currentUrl={form.promoVideoUrl}
+              onUpload={(url) => setForm((f) => ({ ...f, promoVideoUrl: url }))}
+              maxSize={500}
+            />
           </div>
         </div>
 

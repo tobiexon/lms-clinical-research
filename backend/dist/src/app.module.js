@@ -26,6 +26,7 @@ const subscribe_module_1 = require("./subscribe/subscribe.module");
 const legal_module_1 = require("./legal/legal.module");
 const contact_module_1 = require("./contact/contact.module");
 const tutor_module_1 = require("./tutor/tutor.module");
+const uploads_module_1 = require("./uploads/uploads.module");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
@@ -50,6 +51,7 @@ exports.AppModule = AppModule = __decorate([
             legal_module_1.LegalModule,
             contact_module_1.ContactModule,
             tutor_module_1.TutorModule,
+            uploads_module_1.UploadsModule,
         ],
     })
 ], AppModule);

@@ -165,6 +165,8 @@ export declare class CoursesController {
                 pdfUrl: string | null;
                 downloadableResources: import("@prisma/client/runtime/library").JsonValue | null;
                 isPreview: boolean;
+                isEmbedded: boolean;
+                lastEmbeddedAt: Date | null;
                 moduleId: string;
             }[];
             quiz: {
@@ -283,6 +285,8 @@ export declare class CoursesController {
                 pdfUrl: string | null;
                 downloadableResources: import("@prisma/client/runtime/library").JsonValue | null;
                 isPreview: boolean;
+                isEmbedded: boolean;
+                lastEmbeddedAt: Date | null;
                 moduleId: string;
             }[];
             quiz: {
@@ -413,6 +417,8 @@ export declare class CoursesController {
         pdfUrl: string | null;
         downloadableResources: import("@prisma/client/runtime/library").JsonValue | null;
         isPreview: boolean;
+        isEmbedded: boolean;
+        lastEmbeddedAt: Date | null;
         moduleId: string;
     }>;
     getModule(id: string): Promise<{
@@ -429,6 +435,8 @@ export declare class CoursesController {
             pdfUrl: string | null;
             downloadableResources: import("@prisma/client/runtime/library").JsonValue | null;
             isPreview: boolean;
+            isEmbedded: boolean;
+            lastEmbeddedAt: Date | null;
             moduleId: string;
         }[];
         quiz: {

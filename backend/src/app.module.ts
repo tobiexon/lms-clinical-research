@@ -17,6 +17,7 @@ import { SubscribeModule } from './subscribe/subscribe.module';
 import { LegalModule } from './legal/legal.module';
 import { ContactModule } from './contact/contact.module';
 import { TutorModule } from './tutor/tutor.module';
+import { UploadsModule } from './uploads/uploads.module';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { TutorModule } from './tutor/tutor.module';
     LegalModule,
     ContactModule,
     TutorModule,
+    UploadsModule,
   ],
 })
 export class AppModule {}

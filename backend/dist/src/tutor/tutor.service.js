@@ -14,6 +14,7 @@ const common_1 = require("@nestjs/common");
 const config_1 = require("@nestjs/config");
 const openai_1 = require("openai");
 const prisma_service_1 = require("../prisma/prisma.service");
+const rag_service_1 = require("../rag/rag.service");
 function stripHtml(html) {
     return html
         .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
@@ -47,9 +48,10 @@ function extractLessonText(content) {
 }
 const MAX_CONTEXT_CHARS = 6000;
 let TutorService = class TutorService {
-    constructor(prisma, config) {
+    constructor(prisma, config, ragService) {
         this.prisma = prisma;
         this.config = config;
+        this.ragService = ragService;
         this.openai = null;
         const apiKey = this.config.get('OPENAI_API_KEY');
         if (apiKey) {
@@ -82,8 +84,25 @@ let TutorService = class TutorService {
         if (!enrollment) {
             throw new common_1.BadRequestException('You must be enrolled in this course to use the LMS Tutor.');
         }
-        const rawText = extractLessonText(lesson.content);
-        const context = rawText.slice(0, MAX_CONTEXT_CHARS);
+        let context = '';
+        let ragUsed = false;
+        try {
+            const retrievedContexts = await this.ragService.retrieveContext(dto.question, course.id, 5);
+            if (retrievedContexts.length > 0) {
+                ragUsed = true;
+                const contextParts = retrievedContexts.map((ctx, idx) => `[Chunk ${idx + 1} - ${ctx.lessonTitle}]\n${ctx.text}`);
+                context = contextParts.join('\n\n---\n\n').slice(0, MAX_CONTEXT_CHARS);
+                console.log(`[TutorService] RAG retrieved ${retrievedContexts.length} relevant chunks for question: "${dto.question}"`);
+            }
+        }
+        catch (error) {
+            console.warn('[TutorService] RAG retrieval failed, falling back to current lesson:', error);
+        }
+        if (!ragUsed || !context) {
+            const rawText = extractLessonText(lesson.content);
+            context = rawText.slice(0, MAX_CONTEXT_CHARS);
+            console.log('[TutorService] Using current lesson content (RAG not available)');
+        }
         const lessonTitle = lesson.title;
         const moduleTitle = lesson.module.title;
         const courseTitle = course.title;
@@ -91,15 +110,15 @@ let TutorService = class TutorService {
 You are currently helping a learner who is studying the lesson "${lessonTitle}" in module "${moduleTitle}".
 
 Your role:
-- Answer questions based on the lesson content provided below
+- Answer questions based on the relevant course content provided below${ragUsed ? ' (retrieved from multiple lessons using semantic search)' : ''}
 - Explain concepts clearly using plain language appropriate for the learner's level
-- Reference specific information from the lesson when answering
-- If the question is not covered by the lesson content, say so and provide a general accurate answer
+- Reference specific information from the content when answering
+- If the question is not covered by the content, say so and provide a general accurate answer
 - Keep answers concise but complete — typically 150–350 words
 - Use bullet points or numbered lists when explaining steps or multiple concepts
-- Do NOT invent facts or make up information not supported by the lesson or your training data
+- Do NOT invent facts or make up information not supported by the content or your training data
 
-LESSON CONTENT:
+${ragUsed ? 'RELEVANT COURSE CONTENT (from multiple lessons):' : 'CURRENT LESSON CONTENT:'}
 ---
 ${context || 'No structured lesson content available — answer from your general clinical research knowledge.'}
 ---
@@ -156,6 +175,7 @@ exports.TutorService = TutorService;
 exports.TutorService = TutorService = __decorate([
     (0, common_1.Injectable)(),
     __metadata("design:paramtypes", [prisma_service_1.PrismaService,
-        config_1.ConfigService])
+        config_1.ConfigService,
+        rag_service_1.RagService])
 ], TutorService);
 //# sourceMappingURL=tutor.service.js.map

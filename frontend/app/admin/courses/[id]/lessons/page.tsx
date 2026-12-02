@@ -3,12 +3,14 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { adminApi } from '@/lib/api';
+import FileUpload from '@/components/admin/FileUpload';
 
 interface Lesson {
   id: string;
   title: string;
   lessonType: 'VIDEO' | 'TEXT' | 'PDF' | 'WEBINAR';
   videoUrl: string | null;
+  pdfUrl: string | null;
   videoDurationMinutes: number | null;
   isPreview: boolean;
   order: number;
@@ -57,6 +59,7 @@ export default function CourseLessonsPage() {
       await adminApi.updateLesson(editingLesson.id, {
         title: editingLesson.title,
         videoUrl: editingLesson.videoUrl || null,
+        pdfUrl: editingLesson.pdfUrl || null,
         videoDurationMinutes: editingLesson.videoDurationMinutes
           ? Number(editingLesson.videoDurationMinutes)
           : null,
@@ -196,6 +199,26 @@ export default function CourseLessonsPage() {
                             />
                           </div>
                         </>
+                      )}
+
+                      {/* PDF Upload — only for PDF lessons */}
+                      {editingLesson.lessonType === 'PDF' && (
+                        <div>
+                          <FileUpload
+                            accept=".pdf"
+                            type="document"
+                            label="PDF Document"
+                            helperText="Upload course content as PDF. Max 20MB"
+                            currentUrl={editingLesson.pdfUrl || ''}
+                            onUpload={(url) => setEditingLesson({ ...editingLesson, pdfUrl: url })}
+                            maxSize={20}
+                          />
+                          {!editingLesson.pdfUrl && (
+                            <p className="text-xs text-amber-600 mt-2">
+                              No PDF uploaded yet — will show "Document Coming Soon" to learners
+                            </p>
+                          )}
+                        </div>
                       )}
 
                       {/* Free preview toggle */}
